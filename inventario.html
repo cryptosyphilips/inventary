@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Inventario</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #F7F6F3;
+    --surface:   #FFFFFF;
+    --border:    #E2E0D9;
+    --text:      #1A1917;
+    --muted:     #6B6963;
+    --accent:    #2563EB;
+    --accent-bg: #EEF3FE;
+    --green-bg:  #EAFAF1;
+    --green:     #166534;
+    --red-bg:    #FEF2F2;
+    --red:       #991B1B;
+    --amber-bg:  #FFFBEB;
+    --amber:     #92400E;
+    --radius:    10px;
+    --shadow:    0 1px 4px rgba(0,0,0,.06);
+  }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .logo { font-size: 15px; font-weight: 600; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .header-right { font-size: 12px; color: var(--muted); }
+
+  /* ── Layout ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 290px 1fr;
+    gap: 1.5rem;
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 1.5rem 1.5rem 3rem;
+  }
+
+  .sidebar { display: flex; flex-direction: column; gap: 1rem; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  /* ── Form ── */
+  .field { margin-bottom: .85rem; }
+  .field label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+
+  .field select,
+  .field input[type="text"],
+  .field input[type="number"],
+  .field input[type="date"] {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    transition: border .15s;
+    outline: none;
+  }
+  .field select:focus,
+  .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+
+  /* date field hidden by default, shown only for Entrada */
+  #field-llegada { display: none; }
+
+  .btn {
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: opacity .15s, background .15s;
+  }
+  .btn:active { opacity: .85; }
+  .btn-primary { background: var(--accent); color: #fff; margin-bottom: 7px; }
+  .btn-ghost   { background: transparent; color: var(--muted); border: 1px solid var(--border); margin-bottom: 6px; }
+  .btn-ghost:hover { background: var(--bg); }
+  .btn-danger  { background: transparent; color: var(--red); border: 1px solid #FECACA; }
+  .btn-danger:hover { background: var(--red-bg); }
+
+  /* ── Metrics ── */
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1rem; }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .85rem 1rem; }
+  .metric-label { font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+  .metric-value { font-size: 26px; font-weight: 600; letter-spacing: -.02em; color: var(--text); }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 1rem; }
+  .tab {
+    padding: 7px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    font-weight: 500;
+    transition: color .15s;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── Table ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    text-align: left;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--bg); }
+  tbody tr.stock-low td { background: #FFF5F5; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-in    { background: var(--green-bg); color: var(--green); }
+  .badge-out   { background: var(--red-bg);   color: var(--red); }
+
+  /* upcoming / overdue llegada badges */
+  .llegada-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .llegada-future  { background: var(--accent-bg); color: var(--accent); }
+  .llegada-today   { background: var(--green-bg);  color: var(--green); }
+  .llegada-past    { background: var(--bg);         color: var(--muted); border: 1px solid var(--border); }
+  .llegada-overdue { background: var(--amber-bg);   color: var(--amber); }
+
+  .saldo-cell { font-weight: 600; }
+  .saldo-low  { color: var(--red); }
+
+  /* ── Empty ── */
+  .empty { text-align: center; padding: 2.5rem 1rem; color: var(--muted); }
+  .empty svg { display: block; margin: 0 auto 12px; opacity: .35; }
+
+  /* ── Pending llegadas banner ── */
+  .banner {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 1rem;
+    background: var(--amber-bg);
+    color: var(--amber);
+    border: 1px solid #FDE68A;
+  }
+  .banner.visible { display: flex; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    display: none;
+    z-index: 999;
+    box-shadow: 0 4px 12px rgba(0,0,0,.12);
+  }
+  #toast.success { background: var(--green-bg); color: var(--green); border: 1px solid #BBF7D0; }
+  #toast.error   { background: var(--red-bg);   color: var(--red);   border: 1px solid #FECACA; }
+
+  .ts { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  @media (max-width: 720px) {
+    .layout { grid-template-columns: 1fr; padding: 1rem; }
+    .metrics { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><span class="logo-dot"></span> Inventario</div>
+  <div class="header-right" id="header-date"></div>
+</header>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="card">
+      <div class="card-title">Registrar movimiento</div>
+
+      <div class="field">
+        <label for="tipo">Tipo</label>
+        <select id="tipo" onchange="toggleLlegada()">
+          <option value="Entrada">Entrada</option>
+          <option value="Salida">Salida</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="producto">Producto</label>
+        <input type="text" id="producto" placeholder="Ej: Camiseta talla M" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="cantidad">Cantidad</label>
+        <input type="number" id="cantidad" min="1" value="1" />
+      </div>
+
+      <!-- Solo visible para Entradas -->
+      <div class="field" id="field-llegada">
+        <label for="fecha_llegada">Fecha de llegada de mercancía</label>
+        <input type="date" id="fecha_llegada" />
+      </div>
+
+      <button class="btn btn-primary" onclick="registrar()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        Registrar
+      </button>
+      <button class="btn btn-ghost" onclick="renderAll()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4"/></svg>
+        Actualizar vista
+      </button>
+      <button class="btn btn-danger" onclick="limpiar()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        Limpiar inventario
+      </button>
+    </div>
+
+    <div class="card" style="font-size:12px; color:var(--muted); line-height:1.9;">
+      <div class="card-title">Guía rápida</div>
+      <p><strong style="color:var(--green)">Entrada</strong> — suma al saldo existente. Puedes indicar la fecha de llegada de la mercancía.</p>
+      <p style="margin-top:.4rem"><strong style="color:var(--red)">Salida</strong> — descuenta del saldo. Se valida stock antes de registrar.</p>
+      <p style="margin-top:.4rem">Filas en rojo indican stock agotado.</p>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main>
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-label">Productos</div>
+        <div class="metric-value" id="m-productos">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Total entradas</div>
+        <div class="metric-value" id="m-entradas">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Total salidas</div>
+        <div class="metric-value" id="m-salidas">0</div>
+      </div>
+    </div>
+
+    <!-- Pending llegadas banner -->
+    <div class="banner" id="banner-llegadas">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span id="banner-text"></span>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" id="tab-saldo"     onclick="switchTab('saldo')">Saldo actual</button>
+        <button class="tab"        id="tab-historial" onclick="switchTab('historial')">Historial</button>
+        <button class="tab"        id="tab-llegadas"  onclick="switchTab('llegadas')">Próximas llegadas</button>
+      </div>
+
+      <div id="view-saldo"></div>
+      <div id="view-historial" style="display:none;"></div>
+      <div id="view-llegadas"  style="display:none;"></div>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const KEY   = 'inv_data_v2';
+  const TODAY = new Date().toISOString().slice(0, 10);
+
+  /* ── persistence ── */
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; }
+  }
+  function save(r) { localStorage.setItem(KEY, JSON.stringify(r)); }
+
+  /* ── business logic ── */
+  function computeBalances(records) {
+    const map = {};
+    for (const r of records) {
+      if (!map[r.producto]) map[r.producto] = { entradas: 0, salidas: 0 };
+      r.tipo === 'Entrada'
+        ? map[r.producto].entradas += r.cantidad
+        : map[r.producto].salidas  += r.cantidad;
+    }
+    return Object.entries(map).map(([p, v]) => ({
+      producto: p,
+      entradas: v.entradas,
+      salidas:  v.salidas,
+      saldo:    v.entradas - v.salidas
+    }));
+  }
+
+  /* pending llegadas = entradas con fecha_llegada >= today (mercancía aún no llega o llega hoy) */
+  function pendingLlegadas(records) {
+    return records
+      .filter(r => r.tipo === 'Entrada' && r.fecha_llegada)
+      .sort((a, b) => a.fecha_llegada.localeCompare(b.fecha_llegada));
+  }
+
+  /* ── fecha_llegada field visibility ── */
+  function toggleLlegada() {
+    const tipo = document.getElementById('tipo').value;
+    document.getElementById('field-llegada').style.display = tipo === 'Entrada' ? '' : 'none';
+  }
+
+  /* ── llegada chip helper ── */
+  function llegadaChip(fecha) {
+    if (!fecha) return '<span style="color:var(--muted);font-size:12px">—</span>';
+    const diff = Math.round((new Date(fecha) - new Date(TODAY)) / 86400000);
+    let cls, label;
+    if (diff > 0)       { cls = 'llegada-future';  label = `En ${diff} día${diff===1?'':'s'}`; }
+    else if (diff === 0){ cls = 'llegada-today';   label = 'Hoy'; }
+    else if (diff >= -3){ cls = 'llegada-overdue'; label = `Hace ${-diff} día${-diff===1?'':'s'}`; }
+    else                { cls = 'llegada-past';    label = fmtDate(fecha); }
+
+    return `<span class="llegada-chip ${cls}">${label}</span>`;
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  /* ── actions ── */
+  function registrar() {
+    const tipo          = document.getElementById('tipo').value;
+    const producto      = document.getElementById('producto').value.trim();
+    const cantidad      = parseInt(document.getElementById('cantidad').value, 10);
+    const fecha_llegada = tipo === 'Entrada' ? (document.getElementById('fecha_llegada').value || null) : null;
+
+    if (!producto)            { toast('Escribe el nombre del producto.', 'error'); return; }
+    if (!cantidad || cantidad < 1) { toast('La cantidad debe ser mayor a 0.', 'error'); return; }
+
+    const records = load();
+
+    if (tipo === 'Salida') {
+      const b     = computeBalances(records).find(x => x.producto === producto);
+      const stock = b ? b.saldo : 0;
+      if (cantidad > stock) {
+        toast(`Stock insuficiente. Saldo de "${producto}": ${stock}`, 'error');
+        return;
+      }
+    }
+
+    const entry = {
+      fecha:    new Date().toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }),
+      tipo,
+      producto,
+      cantidad,
+    };
+    if (fecha_llegada) entry.fecha_llegada = fecha_llegada;
+
+    records.push(entry);
+    save(records);
+
+    document.getElementById('producto').value      = '';
+    document.getElementById('cantidad').value      = 1;
+    document.getElementById('fecha_llegada').value = '';
+
+    const extra = fecha_llegada ? ` · llegada el ${fmtDate(fecha_llegada)}` : '';
+    toast(`${tipo} de "${producto}" registrada (${cantidad} u)${extra}.`, 'success');
+    renderAll();
+  }
+
+  function limpiar() {
+    if (!confirm('¿Limpiar todo el inventario? Esta acción no se puede deshacer.')) return;
+    save([]);
+    toast('Inventario limpiado.', 'success');
+    renderAll();
+  }
+
+  /* ── UI helpers ── */
+  function switchTab(tab) {
+    ['saldo','historial','llegadas'].forEach(t => {
+      document.getElementById('view-' + t).style.display  = t === tab ? '' : 'none';
+      document.getElementById('tab-'  + t).className      = 'tab' + (t === tab ? ' active' : '');
+    });
+  }
+
+  function toast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className   = type;
+    t.style.display = 'block';
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.style.display = 'none', 3200);
+  }
+
+  const emptyHTML = (msg = 'Sin movimientos registrados aún.') => `
+    <div class="empty">
+      <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+        <polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+      </svg>
+      ${msg}
+    </div>`;
+
+  function renderAll() {
+    const records  = load();
+    const bal      = computeBalances(records);
+    const llegadas = pendingLlegadas(records);
+
+    /* metrics */
+    const totalE = bal.reduce((s, r) => s + r.entradas, 0);
+    const totalS = bal.reduce((s, r) => s + r.salidas,  0);
+    document.getElementById('m-productos').textContent = bal.length;
+    document.getElementById('m-entradas').textContent  = totalE;
+    document.getElementById('m-salidas').textContent   = totalS;
+
+    /* banner: entradas pendientes (fecha_llegada >= today) */
+    const pending = llegadas.filter(r => r.fecha_llegada >= TODAY);
+    const banner  = document.getElementById('banner-llegadas');
+    if (pending.length) {
+      banner.classList.add('visible');
+      document.getElementById('banner-text').textContent =
+        `${pending.length} envío${pending.length > 1 ? 's' : ''} pendiente${pending.length > 1 ? 's' : ''} de llegar. Revisa la pestaña "Próximas llegadas".`;
+    } else {
+      banner.classList.remove('visible');
+    }
+
+    /* ── tab: saldo ── */
+    const vs = document.getElementById('view-saldo');
+    if (!bal.length) { vs.innerHTML = emptyHTML(); }
+    else {
+      vs.innerHTML = `<div class="table-wrap"><table>
+        <thead><tr>
+          <th>Producto</th>
+          <th>Entradas</th>
+          <th>Salidas</th>
+          <th>Saldo</th>
+        </tr></thead>
+        <tbody>
+          ${bal.map(r => `
+            <tr class="${r.saldo <= 0 ? 'stock-low' : ''}">
+              <td>${r.producto}</td>
+              <td>${r.entradas}</td>
+              <td>${r.salidas}</td>
+              <td class="saldo-cell ${r.saldo <= 0 ? 'saldo-low' : ''}">${r.saldo}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table></div>`;
+    }
+
+    /* ── tab: historial ── */
+    const vh = document.getElementById('view-historial');
+    if (!records.length) { vh.innerHTML = emptyHTML(); }
+    else {
+      const rev = [...records].reverse();
+      vh.innerHTML = `<div class="table-wrap"><table>
+        <thead><tr>
+          <th>Registro</th>
+          <th>Tipo</th>
+          <th>Producto</th>
+          <th>Cantidad</th>
+          <th>Llegada</th>
+        </tr></thead>
+        <tbody>
+          ${rev.map(r => `
+            <tr>
+              <td class="ts">${r.fecha}</td>
+              <td><span class="badge ${r.tipo === 'Entrada' ? 'badge-in' : 'badge-out'}">${r.tipo}</span></td>
+              <td>${r.producto}</td>
+              <td>${r.cantidad}</td>
+              <td>${r.fecha_llegada ? llegadaChip(r.fecha_llegada) : '<span style="color:var(--muted);font-size:12px">—</span>'}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table></div>`;
+    }
+
+    /* ── tab: próximas llegadas ── */
+    const vl = document.getElementById('view-llegadas');
+    if (!llegadas.length) {
+      vl.innerHTML = emptyHTML('No hay entradas con fecha de llegada registrada.');
+    } else {
+      vl.innerHTML = `<div class="table-wrap"><table>
+        <thead><tr>
+          <th>Fecha de llegada</th>
+          <th>Producto</th>
+          <th>Cantidad esperada</th>
+          <th>Saldo actual</th>
+          <th>Estado</th>
+        </tr></thead>
+        <tbody>
+          ${llegadas.map(r => {
+            const b     = bal.find(x => x.producto === r.producto);
+            const saldo = b ? b.saldo : 0;
+            return `<tr>
+              <td class="ts">${fmtDate(r.fecha_llegada)}</td>
+              <td>${r.producto}</td>
+              <td>${r.cantidad}</td>
+              <td class="${saldo <= 0 ? 'saldo-low' : ''}" style="font-weight:600">${saldo}</td>
+              <td>${llegadaChip(r.fecha_llegada)}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table></div>`;
+    }
+  }
+
+  /* ── init ── */
+  document.getElementById('header-date').textContent =
+    new Date().toLocaleDateString('es-CO', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+  document.getElementById('producto').addEventListener('keydown', e => {
+    if (e.key === 'Enter') registrar();
+  });
+
+  toggleLlegada();
+  renderAll();
+</script>
+</body>
+</html>
